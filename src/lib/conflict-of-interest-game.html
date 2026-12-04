@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conflict of Interest game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Familjen+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* VOICE: playful but exact; a training card a trustee completes in two minutes
+   IDEA: a riso-printed worksheet: scenario on top, the answer as a sentence with gaps you fill
+   PICTURE: the response paragraph itself, with dropdown gaps, and a PASS stamp when it's right
+   COLOUR and TYPE: blush paper, ink, pink for "the law", aqua for "ours to decide"; Bowlby One + Familjen Grotesk
+   LAYOUT: one centred column; tabs for scenarios; check button; stamp; ours-to-decide panel */
+:root{color-scheme:light;--paper:#F6F0F3;--paper-2:#EFE5EC;--ink:#2A1838;--soft:#5E4B6B;--line:#D9C9D5;--card:#FFFAFC;
+  --pink:#FF4FA3;--pink-t:#C21A6E;--violet:#6E4BC4;--aqua:#3FB8D9;--sky:#A9E4F3;--ok:#BFEFD6;--bad:#FFC2DF;--on:#2A1838}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Familjen Grotesk","Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Bowlby One","Arial Black",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}a{color:inherit;text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:3px}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--violet);outline-offset:2px;border-radius:4px}
+.wrap{max-width:860px;margin:0 auto;padding:36px max(16px,4vw) 64px;display:flex;flex-direction:column;gap:26px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-direction:column;gap:10px}
+.kick{font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--pink-t)}
+.top h1{font-size:clamp(2rem,6vw,3rem)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{cursor:pointer;min-height:44px;border:2px solid var(--ink);border-radius:999px;padding:8px 18px;background:var(--card);font-weight:700}
+.tab[aria-selected=true]{background:var(--ink);color:var(--paper)}
+.tab .tick{margin-left:6px}
+</style>
+<header class="top">
+  <span class="kick">Trustee training · Conflict of Interest game</span>
+  <h1>Fill the gaps</h1>
+  <p>Read the scenario. Then complete what the trustees should do by picking the right words in each gap. Check your answer to get a pass.</p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+</header>
+
+<style>
+.card{background:var(--card);border:2px solid var(--ink);border-radius:10px;box-shadow:6px 6px 0 var(--ink);padding:clamp(20px,4vw,36px);display:flex;flex-direction:column;gap:18px;position:relative;overflow:hidden}
+.card h2{font-size:clamp(1.4rem,3.4vw,1.9rem)}
+.label{font-weight:700;font-size:.9rem;display:inline-flex;align-items:center;gap:8px}
+.label i{width:12px;height:12px;border-radius:3px;border:1.5px solid var(--ink);display:inline-block}
+.bg{background:var(--paper-2);border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px;font-size:.95rem}
+.scenario{font-size:1.1rem;border-left:6px solid var(--violet);padding-left:16px}
+.resp{display:flex;flex-direction:column;gap:14px;line-height:2.4}
+.resp p{font-size:1.05rem}
+.gap{display:inline-block;max-width:100%;vertical-align:baseline;min-height:40px;padding:4px 30px 4px 10px;border:2px solid var(--ink);border-radius:8px;background:var(--sky) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' fill='none' stroke='%232A1838' stroke-width='2'/></svg>") no-repeat right 10px center;appearance:none;-webkit-appearance:none;font-weight:700;font-size:16px;line-height:1.4;cursor:pointer;white-space:normal}
+.gap.right{background-color:var(--ok)}.gap.wrong{background-color:var(--bad)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.btn{cursor:pointer;min-height:48px;border:2px solid var(--ink);border-radius:999px;padding:10px 24px;background:var(--pink);color:var(--on);font-weight:700;box-shadow:3px 3px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.ghost{background:transparent;box-shadow:none}
+.msg{font-weight:700}
+.stamp{position:absolute;right:22px;top:22px;font-family:"Bowlby One",sans-serif;font-size:2.2rem;color:#1C8C5A;border:5px solid #1C8C5A;border-radius:10px;padding:2px 16px;transform:rotate(-10deg);opacity:0;pointer-events:none;mix-blend-mode:multiply;transition:opacity .2s,transform .25s}
+.stamp.on{opacity:.9;transform:rotate(-10deg) scale(1)}
+@keyframes thud{0%{transform:rotate(-10deg) scale(1.8);opacity:0}100%{transform:rotate(-10deg) scale(1);opacity:.9}}
+.stamp.on{animation:thud .3s ease-out}
+.ours{border:2px dashed var(--ink);border-radius:10px;background:color-mix(in srgb,var(--aqua) 22%,var(--card));padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.ours ul{margin:0;padding-left:1.2em;display:grid;gap:6px}
+.why{font-size:.92rem;color:var(--soft)}
+@media(max-width:600px){.stamp{font-size:1.5rem;right:12px;top:12px}.resp{line-height:2.2}}
+</style>
+<main class="wrap" style="padding-top:0">
+  <section class="card" id="game" aria-live="polite"></section>
+  <section class="ours" id="ours"></section>
+  <p class="why">Based on Charity Commission guidance: <a href="https://www.gov.uk/guidance/managing-conflicts-of-interest-in-a-charity" target="_blank" rel="noopener">Managing conflicts of interest in a charity</a> and <a href="https://www.gov.uk/government/publications/identifying-and-managing-conflicts-of-interest-in-a-charity-cc29/conflicts-of-interest-a-guide-for-charity-trustees" target="_blank" rel="noopener">CC29</a>. A training aid, not legal advice: take legal advice if you're unsure about a real case.</p>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* Each response line: text with [[answer|wrong|wrong]] gaps. The first option is the right one. */
+const SCEN=[
+ {id:"loyalty",tab:"Scenario 1",title:"The funder on our Board",
+  bg:"A conflict of interest is any situation where a trustee's personal interests, or their loyalty to someone or something outside the charity, could influence a decision they make for the charity. There are two common types: financial conflicts and loyalty conflicts.",
+  text:"We're applying for funding from the FUN Foundation. One of our trustees is a decision-maker there. They only find out when they are reviewing our application. What do they need to do?",
+  resp:[
+   "This is a [[loyalty|financial|personal]] conflict: the trustee owes loyalty to both organisations, even though no money goes to them.",
+   "At the Foundation, they should [[stop reviewing our application and step out of the decision|finish the review, since they'll be fair|pass it to a colleague without saying why]].",
+   "They must [[tell the other trustees|tell only the Chair|keep it to themselves]] on our Board, and do it [[early, before any discussion or decision|after the grant is decided|only if someone asks]].",
+   "As a minimum, they should [[leave the discussion|stay and listen quietly|chair the discussion]], [[not vote|vote last|vote only if it's close]] and not be counted in the [[quorum|minutes|budget]].",
+   "Managing the conflict is the responsibility of [[all the trustees|the conflicted trustee alone|the Director]].",
+   "The Board must [[record|approve|delete]] what the conflict was, who it affected, when it was declared and how it was managed."
+  ],
+  ours:["Whether the trustee receives Board papers about this bid. The guidance doesn't say, so it's our choice.","Who leads our application instead, and how we keep information from the Foundation and from us separate.","Whether we mention the connection in the application itself.","Whether to write a conflicts of interest policy, since our Articles don't have a conflicts clause."]},
+ {id:"financial",tab:"Scenario 2",title:"The half-price printer",
+  bg:"A financial conflict is when a trustee, or a person or organisation connected to them, could get money or something else of value from a trustee decision.",
+  text:"One of our trustees runs a printing business. They offer to print our annual report at half the usual price. The Board is about to choose a printer. What should happen?",
+  resp:[
+   "This [[is|isn't|might be]] a conflict of interest. It's a [[financial|loyalty|minor]] conflict.",
+   "It's still a conflict even though [[the Charity would get a good deal|the trustee is very experienced|the amount is small]].",
+   "The trustee must [[declare it to the other trustees|wait to see if they're chosen|ask the printer to quote anonymously]] before the Board discusses printers.",
+   "They should [[leave the discussion and not vote|stay to explain the offer and vote|vote but abstain if it's close]], and they're not counted in the [[quorum|majority|minutes]].",
+   "The Board must [[record|approve|ignore]] the conflict and how it was managed."
+  ],
+  ours:["Whether to accept the offer, or get other quotes to compare. First check what our Articles allow: paying a trustee's business usually needs specific authority.","How we show the decision was made in the Charity's best interests, for example by noting the quotes in the minutes."]}
+];
+
+/* shuffle options per gap, the same way every load */
+function rng(seed){let s=seed;return()=>((s=(s*9301+49297)%233280)/233280)}
+function parse(line,si,li){
+  let g=0;const r=rng(si*97+li*13+7);
+  return line.replace(/\[\[(.+?)\]\]/g,(_,inner)=>{
+    const opts=inner.split("|"),right=opts[0],sh=[...opts].sort(()=>r()-.5);
+    const id=`g-${si}-${li}-${g++}`;
+    return `<select class="gap" id="${id}" data-right="${esc(right)}" aria-label="Choose the right words"><option value="">Choose…</option>${sh.map(o=>`<option>${esc(o)}</option>`).join("")}</select>`;
+  });
+}
+let cur=0;const passed={};
+function render(){
+  const s=SCEN[cur];
+  $("#tabs").innerHTML=SCEN.map((x,i)=>`<button type="button" class="tab" role="tab" aria-selected="${i===cur}" data-tab="${i}">${x.tab}${passed[x.id]?'<span class="tick" aria-label="passed">✓</span>':""}</button>`).join("");
+  $("#game").innerHTML=`
+    <div class="stamp${passed[s.id]?" on":""}" id="stamp" aria-hidden="true">PASS</div>
+    <span class="kick">${s.tab}</span><h2>${esc(s.title)}</h2>
+    <p class="bg"><b>Background.</b> ${esc(s.bg)}</p>
+    <span class="label"><i style="background:var(--violet)"></i>Scenario</span>
+    <p class="scenario">${esc(s.text)}</p>
+    <span class="label"><i style="background:var(--sky)"></i>What should happen, according to the law and Charity Commission guidance</span>
+    <div class="resp">${s.resp.map((l,i)=>`<p>${parse(l,cur,i)}</p>`).join("")}</div>
+    <div class="row"><button type="button" class="btn" id="check">Check my answer</button><button type="button" class="btn ghost" id="reset">Start again</button><span class="msg" id="msg" role="status"></span></div>`;
+  $("#ours").innerHTML=`<span class="label"><i style="background:var(--aqua)"></i>Ours to decide</span><p>The law sets the steps above. These parts are up to our Board, and belong in our charter:</p><ul>${s.ours.map(o=>`<li>${esc(o)}</li>`).join("")}</ul>`;
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-tab]");if(t){cur=+t.dataset.tab;render();return}
+  if(e.target.id==="reset"){delete passed[SCEN[cur].id];render();return}
+  if(e.target.id==="check"){
+    const gaps=[...document.querySelectorAll(".gap")];let right=0,empty=0;
+    gaps.forEach(g=>{g.classList.remove("right","wrong");if(!g.value){empty++;return}if(g.value===g.dataset.right){right++;g.classList.add("right")}else g.classList.add("wrong")});
+    const msg=$("#msg");
+    if(right===gaps.length){passed[SCEN[cur].id]=1;msg.textContent="All correct.";const st=$("#stamp");st.classList.remove("on");void st.offsetWidth;st.classList.add("on");
+      document.querySelector(`[data-tab="${cur}"]`).innerHTML=`${SCEN[cur].tab}<span class="tick" aria-label="passed">✓</span>`}
+    else msg.textContent=empty?`${right} of ${gaps.length} right. ${empty} still to fill.`:`${right} of ${gaps.length} right. Change the pink ones and check again.`;
+  }
+});
+document.addEventListener("change",e=>{if(e.target.classList.contains("gap"))e.target.classList.remove("right","wrong")});
+render();
+}
+</script>
+</body>
+</html>

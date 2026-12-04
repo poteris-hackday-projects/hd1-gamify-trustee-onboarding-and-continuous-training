@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trustee Block Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Familjen+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* VOICE: playful but exact; same riso worksheet family as the home page and the Fill the gaps game
+   IDEA: Scratch-style snap-together blocks; trustees build the Board's procedure, then it is scored
+   PICTURE: the block workspace, with a PASS stamp when the procedure meets the law
+   COLOUR and TYPE: blush paper, ink, violet When, sky Do, pink Decide, aqua Record; Bowlby One + Familjen Grotesk
+   LAYOUT: scenario card on top; palette | workspace; score card; stacks under 820px */
+:root{color-scheme:light;--paper:#F6F0F3;--paper-2:#EFE5EC;--ink:#2A1838;--soft:#5E4B6B;--line:#D9C9D5;--card:#FFFAFC;
+  --pink:#FF4FA3;--pink-t:#C21A6E;--violet:#6E4BC4;--aqua:#3FB8D9;--sky:#A9E4F3;--ok:#BFEFD6;--bad:#FFC2DF;--on:#2A1838}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Familjen Grotesk","Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Bowlby One","Arial Black",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}a{color:inherit;text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:3px}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--violet);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1180px;margin:0 auto;padding:36px max(16px,4vw) 64px;display:flex;flex-direction:column;gap:24px}
+.kick{font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--pink-t)}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:10px;box-shadow:6px 6px 0 var(--ink);padding:clamp(18px,3vw,30px);position:relative}
+.btn{cursor:pointer;min-height:48px;border:2px solid var(--ink);border-radius:999px;padding:10px 22px;background:var(--pink);color:var(--on);font-weight:700;box-shadow:3px 3px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}.btn.ghost{background:var(--card);box-shadow:none}.btn:disabled{opacity:.6;cursor:wait}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<style>
+.top{display:flex;flex-direction:column;gap:10px}
+.top h1{font-size:clamp(2rem,6vw,3rem)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{cursor:pointer;min-height:44px;border:2px solid var(--ink);border-radius:999px;padding:8px 18px;background:var(--card);font-weight:700}
+.tab[aria-selected=true]{background:var(--ink);color:var(--paper)}
+</style>
+<header class="top">
+  <span class="kick">Trustee training · Block game</span>
+  <h1>Build the Board's response</h1>
+  <p>Read the scenario. Snap blocks together to write what the Board does, step by step. Pick the right words in each block, add your own notes for the parts that are ours to decide, then submit to get a score.</p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+</header>
+
+<style>
+.scen{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px 28px}
+.scen h2{font-size:clamp(1.4rem,3.4vw,1.9rem);grid-column:1/-1}
+.label{font-weight:700;font-size:.9rem;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.label i{width:12px;height:12px;border-radius:3px;border:1.5px solid var(--ink);display:inline-block;flex:none}
+.bg{background:var(--paper-2);border:1.5px solid var(--ink);border-radius:8px;padding:12px 14px;font-size:.95rem;margin-top:12px}
+.sit{font-size:1.1rem;border-left:6px solid var(--violet);padding-left:16px}
+.set{margin:0;padding-left:1.1em;font-size:.95rem;display:grid;gap:4px}
+.qs{display:flex;flex-wrap:wrap;gap:6px}.qs span{border:1.5px solid var(--ink);border-radius:999px;padding:2px 12px;font-size:.9rem;background:var(--card)}
+@media(max-width:820px){.scen{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="card scen" id="scen" aria-live="polite"></section>
+
+<style>
+.editor{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+.pal{display:flex;flex-direction:column;gap:8px;position:sticky;top:12px}
+.pal h3,.wsh h3{font-size:1.1rem}
+.pitem{display:block;width:100%;text-align:left;cursor:grab;border:2px solid var(--ink);border-radius:8px;padding:8px 10px;background:var(--c);color:var(--t,var(--ink));font-size:.9rem;line-height:1.4;box-shadow:2px 2px 0 var(--ink);min-height:44px}
+.pitem small{font-family:"IBM Plex Mono",monospace;font-size:.7rem;display:block;opacity:.85}
+.pitem b{background:var(--card);color:var(--ink);border:1.5px solid var(--ink);border-radius:10px;padding:0 6px;font-weight:500;white-space:nowrap}
+.hint{font-size:.85rem;color:var(--soft)}
+.wsh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ws{border:2px solid var(--ink);border-radius:10px;background:var(--paper-2);background-image:radial-gradient(var(--line) 1.5px,transparent 1.5px);background-size:20px 20px;padding:24px 16px 40px;min-height:420px}
+.blk{--c:var(--sky);position:relative;display:flex;gap:6px;align-items:flex-start;background:var(--c);color:var(--t,var(--ink));border:2px solid var(--ink);border-radius:8px;box-shadow:3px 3px 0 var(--ink);padding:10px 6px 12px 0;margin-bottom:8px;max-width:820px}
+.blk::before{content:"";position:absolute;top:-2px;left:34px;width:28px;height:8px;background:var(--paper-2);border:2px solid var(--ink);border-top:0;border-radius:0 0 7px 7px}
+.blk::after{content:"";position:absolute;bottom:-10px;left:34px;width:28px;height:10px;background:var(--c);border:2px solid var(--ink);border-top:0;border-radius:0 0 7px 7px;z-index:1}
+.blk.when{border-radius:26px 26px 8px 8px;padding-top:16px}.blk.when::before{display:none}
+.blk.note{--c:var(--card);border-style:dashed;box-shadow:none}
+.grip{flex:none;width:30px;align-self:stretch;cursor:grab;display:grid;place-items:center;font-weight:700;letter-spacing:-3px;opacity:.7}
+.tag{flex:none;font:500 .7rem "IBM Plex Mono",monospace;padding-top:9px;width:52px}
+.body{flex:1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;line-height:1.45;padding-top:3px}
+.body select,.body input{font-size:16px;font-weight:700;background:var(--card);color:var(--ink);border:2px solid var(--ink);border-radius:8px;padding:4px 8px;min-height:38px;max-width:100%}
+.body select.empty{border-style:dashed;color:var(--soft)}
+.body input{width:var(--w,10ch)}.body input:placeholder-shown{border-style:dashed}
+.body textarea{width:100%;min-height:44px;resize:none;overflow:hidden;font-size:16px;border:2px solid var(--ink);border-radius:8px;padding:8px 10px;background:var(--card)}
+.tools{flex:none;display:flex;gap:2px}
+.tools button{min-height:34px;height:34px;width:34px;padding:0;border:1.5px solid transparent;background:transparent;border-radius:6px;cursor:pointer;color:inherit;font-size:.9rem}
+.tools button:hover{border-color:currentColor;background:color-mix(in srgb,var(--card) 50%,transparent)}
+.blk.drag{opacity:.4}
+.dropline{height:5px;background:var(--pink);border:1.5px solid var(--ink);border-radius:3px;margin:-3px 0 5px;max-width:820px}
+.empty-ws{color:var(--soft);padding:48px 12px;text-align:center;border:2px dashed var(--line);border-radius:10px}
+.plain{font:13px/1.55 "IBM Plex Mono",monospace;white-space:pre-wrap;background:var(--card);border:1.5px solid var(--ink);border-radius:8px;padding:12px;margin:8px 0 0;max-height:220px;overflow:auto}
+summary{cursor:pointer;font-weight:700;font-size:.9rem;margin-top:10px}
+@media(max-width:820px){.editor{grid-template-columns:minmax(0,1fr)}.pal{position:static;order:2}.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}}
+@media(max-width:560px){.tag{display:none}.ws{padding:20px 8px 36px}.tools{flex-direction:column}}
+</style>
+<section class="editor">
+  <aside class="pal" aria-label="Blocks">
+    <h3>Blocks</h3>
+    <p class="hint">Click to add, or drag into place.</p>
+    <div class="plist" id="plist" style="display:flex;flex-direction:column;gap:8px"></div>
+  </aside>
+  <div>
+    <div class="wsh">
+      <h3>Our procedure, <span id="count"></span></h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost" id="clear">Clear</button>
+        <button class="btn" id="submit">Submit for scoring</button>
+      </div>
+    </div>
+    <div class="ws" id="ws"></div>
+    <details><summary>Plain-text version (what the scorer reads)</summary><pre class="plain" id="plain"></pre></details>
+  </div>
+</section>
+
+<style>
+.score h2{font-size:clamp(1.4rem,3.4vw,1.9rem);margin-bottom:6px}
+.status{color:var(--soft);font-weight:500}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.big div{border:2px solid var(--ink);border-radius:8px;padding:12px;background:var(--paper)}
+.big strong{display:block;font:400 clamp(2rem,5vw,2.8rem)/1 "Bowlby One",sans-serif}
+.big span{font-size:.9rem;color:var(--soft)}
+.duties{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px 24px}
+.duty{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.92rem}
+.duty .n{font-weight:700;font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:10px;border:1.5px solid var(--ink);border-radius:6px;background:var(--card);overflow:hidden}.bar i{display:block;height:100%;background:var(--pink)}
+.duty .note{grid-column:1/-1;color:var(--soft);font-size:.85rem}
+.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 24px;margin-top:14px}
+.lists ul{margin:4px 0 0;padding-left:1.2em;display:grid;gap:4px}
+.verdict{font-size:1.1rem;font-weight:700;margin-top:10px}
+.stamp{position:absolute;right:22px;top:22px;font-family:"Bowlby One",sans-serif;font-size:2.2rem;color:#1C8C5A;border:5px solid #1C8C5A;border-radius:10px;padding:2px 16px;transform:rotate(-10deg);opacity:0;pointer-events:none;mix-blend-mode:multiply}
+@keyframes thud{0%{transform:rotate(-10deg) scale(1.8);opacity:0}100%{transform:rotate(-10deg) scale(1);opacity:.9}}
+.stamp.on{opacity:.9;animation:thud .3s ease-out}
+.ours{border:2px dashed var(--ink);border-radius:10px;background:color-mix(in srgb,var(--aqua) 22%,var(--card));padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.ours ul{margin:0;padding-left:1.2em;display:grid;gap:6px}
+.why{font-size:.92rem;color:var(--soft)}
+@media(max-width:560px){.big{grid-template-columns:minmax(0,1fr)}.stamp{font-size:1.5rem;right:12px;top:12px}}
+</style>
+<section class="card score" id="score" aria-live="polite">
+  <div class="stamp" id="stamp" aria-hidden="true">PASS</div>
+  <h2>Score</h2>
+  <p class="status" id="status">Build your procedure, then press Submit for scoring.</p>
+  <div id="result"></div>
+</section>
+
+<section class="ours" id="ours"></section>
+<p class="why">Scored by an AI against the Charity Commission's <a href="https://www.gov.uk/guidance/charity-trustee-whats-involved-cc3a" target="_blank" rel="noopener">six main duties (CC3a)</a>, <a href="https://www.gov.uk/government/publications/the-essential-trustee-what-you-need-to-know-what-you-need-to-do-cc3" target="_blank" rel="noopener">The essential trustee (CC3)</a> and <a href="https://www.gov.uk/guidance/managing-conflicts-of-interest-in-a-charity" target="_blank" rel="noopener">Managing conflicts of interest</a>. A training aid, not legal advice. Also try <a href="/conflict-of-interest-game">Fill the gaps</a> or go back to the <a href="/">Trustee Onboarding App</a>.</p>
+</main>
+
+<script>
+{
+const SCEN="__SCENARIOS__";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CAT={when:{label:'When',c:'var(--violet)',t:'var(--paper)'},do:{label:'Do',c:'var(--sky)'},decide:{label:'Decide',c:'var(--pink)'},record:{label:'Record',c:'var(--aqua)'},note:{label:'Ours',c:'var(--card)'}};
+const DUTIES=['Purposes and public benefit','Governing document and the law','Best interests and conflicts','Resources used responsibly','Reasonable care and skill','Accountability'];
+let uid=Date.now()%1e7;const nid=()=>'b'+(uid++).toString(36);
+function rng(seed){let s=seed;return()=>((s=(s*9301+49297)%233280)/233280)}
+
+function parse(t,seed){const out=[];let last=0,k=0;t.replace(/\{([^}]*)\}/g,(m,inner,i)=>{if(i>last)out.push({t:'txt',v:t.slice(last,i)});const s=inner.trim();
+ if(/^_.*_$/.test(s))out.push({t:'blank',ph:s.replace(/^_+|_+$/g,'')||'…'});
+ else{const opts=s.split('|').map(x=>x.trim()).filter(Boolean),r=rng(seed*31+(k++)*7+3);out.push({t:'pick',right:opts[0],opts:opts.length>1?[...opts].sort(()=>r()-.5):opts})}
+ last=i+m.length;return m});if(last<t.length)out.push({t:'txt',v:t.slice(last)});return out}
+const slots=(tp,ti)=>parse(tp.text,ti).filter(x=>x.t!=='txt');
+
+let cur=0,store={};
+try{store=JSON.parse(localStorage.getItem('trusteeBlockGame.v1'))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('trusteeBlockGame.v1',JSON.stringify(store))}catch(e){}};
+const scen=()=>SCEN[cur];
+const prog=()=>store[scen().id]||(store[scen().id]=[]);
+
+function lineText(b){const s=scen();if(b.note!==undefined)return'Ours to decide: '+((b.note||'').trim()||'____');const tp=s.blocks[b.tpl];if(!tp)return'';let k=0;
+ return parse(tp.text,b.tpl).map(x=>{if(x.t==='txt')return x.v;const v=b.vals[k++];return x.t==='blank'?((v||'').trim()||'____'):(v||'[not chosen]')}).join('').replace(/\s+/g,' ').trim()}
+const catOf=b=>b.note!==undefined?'note':(scen().blocks[b.tpl]||{}).cat||'do';
+const plain=()=>prog().map((b,i)=>`${i+1}. [${CAT[catOf(b)].label}] ${lineText(b)}`).join('\n');
+
+function renderTabs(){$('#tabs').innerHTML=SCEN.map((x,i)=>`<button type="button" class="tab" role="tab" aria-selected="${i===cur}" data-tab="${i}">${esc(x.tab)}</button>`).join('')}
+function renderScen(){const s=scen();
+ $('#scen').innerHTML=`<h2>${esc(s.title)}</h2>
+  <div><span class="label"><i style="background:var(--violet)"></i>Scenario</span><p class="sit">${esc(s.situation)}</p><p class="bg"><b>Background.</b> ${esc(s.background)}</p></div>
+  <div style="display:flex;flex-direction:column;gap:14px"><div><span class="label"><i style="background:var(--pink)"></i>Already set</span><ul class="set">${s.alreadySet.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+  <div><span class="label"><i style="background:var(--sky)"></i>Your procedure should answer</span><div class="qs">${s.questions.map(x=>`<span>${esc(x)}</span>`).join('')}</div></div></div>`;
+ $('#ours').innerHTML=`<span class="label"><i style="background:var(--aqua)"></i>Ours to decide</span><p>The law doesn't settle these. Add an <b>Ours</b> block for any you want the Board to agree, and write what we'd do.</p><ul>${s.ours.map(o=>`<li>${esc(o)}</li>`).join('')}</ul>`;
+}
+function renderPalette(){const s=scen();
+ $('#plist').innerHTML=s.blocks.map((tp,i)=>{const c=CAT[tp.cat];return`<button type="button" class="pitem" draggable="true" data-tpl="${i}" style="--c:${c.c};--t:${c.t||'var(--ink)'}"><small>${c.label}</small>${parse(tp.text,i).map(x=>x.t==='txt'?esc(x.v):x.t==='blank'?`<b>${esc(x.ph)}</b>`:`<b>choose ▾</b>`).join('')}</button>`}).join('')+
+ `<button type="button" class="pitem" draggable="true" data-tpl="note" style="--c:var(--card);border-style:dashed"><small>Ours</small>Write what the Board decides (free text, several lines)</button>`;
+}
+const ws=$('#ws');
+function renderBlock(b){const cat=catOf(b),c=CAT[cat];let inner;
+ if(cat==='note')inner=`<textarea data-note rows="1" placeholder="Our Board will… (Ctrl+Enter adds another line below)" aria-label="Ours to decide">${esc(b.note)}</textarea>`;
+ else{let k=0;inner=parse(scen().blocks[b.tpl].text,b.tpl).map(x=>{if(x.t==='txt')return`<span>${esc(x.v)}</span>`;const i=k++,v=b.vals[i]??'';
+  if(x.t==='blank')return`<input data-k="${i}" value="${esc(v)}" placeholder="${esc(x.ph)}" aria-label="${esc(x.ph)}" style="--w:${Math.max(6,Math.min(26,(v||x.ph).length+3))}ch">`;
+  if(x.opts.length===1)return`<span><b>${esc(x.opts[0])}</b></span>`;
+  return`<select data-k="${i}" class="${v?'':'empty'}" aria-label="Choose the words"><option value="">choose…</option>${x.opts.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`}).join('')}
+ return`<div class="blk ${cat}" data-id="${b.id}" style="--c:${c.c};--t:${c.t||'var(--ink)'}"><div class="grip" title="Drag to move" aria-hidden="true">⋮⋮</div><div class="tag">${c.label}</div><div class="body">${inner}</div><div class="tools"><button data-act="up" aria-label="Move up">↑</button><button data-act="down" aria-label="Move down">↓</button><button data-act="dup" aria-label="Duplicate">⧉</button><button data-act="del" aria-label="Delete">✕</button></div></div>`}
+function grow(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
+function render(){const P=prog();
+ ws.innerHTML=P.length?P.map(renderBlock).join(''):`<div class="empty-ws">Start with a purple <b>When</b> block, then add the steps in order.</div>`;
+ ws.querySelectorAll('textarea').forEach(grow);sync();save()}
+function sync(){$('#plain').textContent=plain()||'(empty)';const n=prog().length;$('#count').textContent=n+(n===1?' block':' blocks')}
+function renderAll(){renderTabs();renderScen();renderPalette();render();$('#result').innerHTML='';$('#stamp').classList.remove('on');$('#status').textContent='Build your procedure, then press Submit for scoring.'}
+
+function addBlock(tpl,at){const P=prog();let b;
+ if(tpl==='note')b={id:nid(),note:''};else{const i=+tpl,tp=scen().blocks[i];if(!tp)return;b={id:nid(),tpl:i,vals:slots(tp,i).map(x=>x.t==='pick'&&x.opts.length===1?x.opts[0]:'')}}
+ if(at==null||at>P.length)at=P.length;P.splice(at,0,b);render();
+ const f=ws.querySelector(`[data-id="${b.id}"] select,[data-id="${b.id}"] input,[data-id="${b.id}"] textarea`);f&&f.focus()}
+$('#plist').addEventListener('click',e=>{const p=e.target.closest('[data-tpl]');if(p)addBlock(p.dataset.tpl)});
+$('#plist').addEventListener('dragstart',e=>{const p=e.target.closest('[data-tpl]');if(p)e.dataTransfer.setData('text/plain','tpl:'+p.dataset.tpl)});
+$('#tabs').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){cur=+t.dataset.tab;renderAll()}});
+
+const blockOf=el=>prog().find(b=>b.id===el.closest('.blk')?.dataset.id);
+ws.addEventListener('input',e=>{const b=blockOf(e.target);if(!b)return;const t=e.target;
+ if(t.dataset.note!==undefined){b.note=t.value;grow(t)}
+ else if(t.dataset.k){b.vals[+t.dataset.k]=t.value;if(t.tagName==='SELECT')t.classList.toggle('empty',!t.value);else t.style.setProperty('--w',Math.max(6,Math.min(26,(t.value||t.placeholder).length+3))+'ch')}
+ sync();save()});
+ws.addEventListener('keydown',e=>{if(e.target.dataset.note!==undefined&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();addBlock('note',prog().findIndex(b=>b.id===e.target.closest('.blk').dataset.id)+1)}});
+ws.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const P=prog(),i=P.findIndex(b=>b.id===a.closest('.blk').dataset.id),act=a.dataset.act;let focusId=P[i].id;
+ if(act==='del'){P.splice(i,1);focusId=null}
+ else if(act==='dup'){const c={...structuredClone(P[i]),id:nid()};P.splice(i+1,0,c)}
+ else{const j=act==='up'?i-1:i+1;if(j<0||j>=P.length)return;[P[i],P[j]]=[P[j],P[i]]}
+ render();if(focusId){const f=ws.querySelector(`[data-id="${focusId}"] [data-act="${act}"]`);f&&f.focus()}});
+
+let dragId=null;const line=document.createElement('div');line.className='dropline';
+ws.addEventListener('pointerdown',e=>{const g=e.target.closest('.grip');if(g)g.parentElement.draggable=true});
+ws.addEventListener('dragstart',e=>{const blk=e.target.closest('.blk');if(!blk)return;dragId=blk.dataset.id;blk.classList.add('drag');e.dataTransfer.setData('text/plain','blk:'+dragId);e.dataTransfer.effectAllowed='move'});
+ws.addEventListener('dragend',e=>{const blk=e.target.closest('.blk');if(blk){blk.draggable=false;blk.classList.remove('drag')}dragId=null;line.remove()});
+function dropIndex(y){const bl=[...ws.querySelectorAll('.blk')];for(let i=0;i<bl.length;i++){const r=bl[i].getBoundingClientRect();if(y<r.top+r.height/2)return i}return bl.length}
+ws.addEventListener('dragover',e=>{e.preventDefault();const i=dropIndex(e.clientY),bl=ws.querySelectorAll('.blk');if(bl[i])ws.insertBefore(line,bl[i]);else ws.appendChild(line)});
+ws.addEventListener('dragleave',e=>{if(!ws.contains(e.relatedTarget))line.remove()});
+ws.addEventListener('drop',e=>{e.preventDefault();const d=e.dataTransfer.getData('text/plain');let at=dropIndex(e.clientY);line.remove();
+ if(d.startsWith('tpl:'))addBlock(d.slice(4),at);
+ else if(d.startsWith('blk:')){const P=prog(),from=P.findIndex(b=>b.id===d.slice(4));if(from<0)return;const[b]=P.splice(from,1);if(from<at)at--;P.splice(at,0,b);render()}});
+let armed=false;$('#clear').onclick=e=>{if(!armed){armed=true;e.target.textContent='Click again to clear';setTimeout(()=>{armed=false;e.target.textContent='Clear'},2500);return}store[scen().id]=[];armed=false;e.target.textContent='Clear';renderAll()};
+
+/* Quick check, in the browser: required blocks present with every dropdown on the right answer. */
+function quick(){const s=scen(),P=prog(),keys=s.blocks.map((tp,i)=>tp.key?i:-1).filter(i=>i>=0);
+ const ok=new Set(),near=new Set(),traps=[];
+ P.forEach(b=>{if(b.note!==undefined)return;const tp=s.blocks[b.tpl];if(!tp)return;if(tp.trap)traps.push(tp.text);
+  if(!tp.key)return;const sl=slots(tp,b.tpl);let k=0,all=true;sl.forEach(x=>{const v=b.vals[k++];if(x.t==='pick'&&v!==x.right)all=false});(all?ok:near).add(b.tpl)});
+ const missing=keys.filter(i=>!ok.has(i)&&!near.has(i)).length,wrong=keys.filter(i=>!ok.has(i)&&near.has(i)).length;
+ return{pct:keys.length?Math.round(100*ok.size/keys.length):0,ok:ok.size,total:keys.length,missing,wrong,traps}}
+
+const pct=v=>{const n=Math.round(Number(v));return Number.isFinite(n)?Math.max(0,Math.min(100,n)):null};
+function show(q,r){
+ const qtxt=`${q.ok} of ${q.total} required steps right`+(q.wrong?`, ${q.wrong} with a wrong choice`:'')+(q.missing?`, ${q.missing} missing`:'');
+ let h=`<div class="big"><div><strong>${q.pct}%</strong><span>Quick check: ${esc(qtxt)}</span></div>`;
+ if(r){const res=pct(r.resolution),com=pct(r.compliance),duties=Array.isArray(r.duties)?r.duties:[],list=(a,t)=>Array.isArray(a)&&a.length?`<div><span class="label">${t}</span><ul>${a.slice(0,5).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
+  h+=`<div><strong>${res??'–'}%</strong><span>Resolves the scenario</span></div><div><strong>${com??'–'}%</strong><span>Follows the law and our rules</span></div></div>`+
+   (r.verdict?`<p class="verdict">${esc(r.verdict)}</p>`:'')+
+   `<div class="duties" style="margin-top:14px">${DUTIES.map((d,i)=>{const x=duties.find(z=>+z.n===i+1)||{},s=x.score==null?null:pct(x.score);return`<div class="duty"><span>${i+1}. ${d}</span><span class="n">${s==null?'n/a':s+'%'}</span><div class="bar"><i style="width:${s??0}%"></i></div>${x.note?`<span class="note">${esc(x.note)}</span>`:''}</div>`}).join('')}</div>`+
+   `<div class="lists">${list(r.gaps,'Gaps to fix')}${list(r.strengths,'What works')}</div>`;
+  const pass=q.pct===100&&!q.traps.length&&(com??0)>=80;const st=$('#stamp');st.classList.remove('on');if(pass){void st.offsetWidth;st.classList.add('on')}
+ }else h+='</div>';
+ if(q.traps.length)h+=`<p class="verdict" style="color:var(--pink-t)">Take out: ${q.traps.map(esc).join('; ')}</p>`;
+ $('#result').innerHTML=h}
+
+let busy=false;
+$('#submit').onclick=async()=>{
+ if(busy)return;const s=scen(),q=quick(),btn=$('#submit'),st=$('#status');
+ if(!prog().length){st.textContent='Add at least one block first.';return}
+ show(q,null);busy=true;btn.disabled=true;btn.textContent='Scoring…';st.textContent='Quick check done. Asking the AI scorer for the full score…';
+ try{const res=await fetch('/trustee-block-game/score',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({scenario:s.id,procedure:plain()})});
+  const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.message||('Error '+res.status));
+  show(q,data);st.textContent='Scored. Change blocks and submit again to compare.'}
+ catch(e){st.textContent='The AI scorer is unavailable ('+(e.message||'error')+'). Showing the quick check only.'}
+ finally{busy=false;btn.disabled=false;btn.textContent='Submit for scoring'}};
+
+renderAll();
+}
+</script>
+</body>
+</html>

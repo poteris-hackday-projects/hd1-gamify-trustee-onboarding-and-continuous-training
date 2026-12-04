@@ -10,7 +10,13 @@ export interface Message {
 	content: string;
 }
 
-export async function complete(messages: Message[]): Promise<string> {
+export interface Options {
+	/** An OpenRouter model id, to use instead of OPENROUTER_MODEL. */
+	model?: string;
+	temperature?: number;
+}
+
+export async function complete(messages: Message[], options: Options = {}): Promise<string> {
 	if (!OPENROUTER_API_KEY)
 		throw new Error('OPENROUTER_API_KEY is not set: see README, "Settings and secrets"');
 	const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -20,7 +26,11 @@ export async function complete(messages: Message[]): Promise<string> {
 			'content-type': 'application/json',
 			'x-title': 'Charity Tools Hack Day'
 		},
-		body: JSON.stringify({ model: OPENROUTER_MODEL, messages })
+		body: JSON.stringify({
+			model: options.model || OPENROUTER_MODEL,
+			messages,
+			...(options.temperature === undefined ? {} : { temperature: options.temperature })
+		})
 	});
 	if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${(await res.text()).slice(0, 300)}`);
 	const data = (await res.json()) as { choices: { message: { content: string } }[] };

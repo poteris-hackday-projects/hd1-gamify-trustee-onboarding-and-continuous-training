@@ -26,6 +26,9 @@ export const variables = defineEnvVars({
 		description: "Model to use, from openrouter.ai/models. Default 'openrouter/auto'.",
 		schema: (value: string | undefined) => value || 'openrouter/auto'
 	},
+	SCORER_MODEL: optional(
+		"Model for the Trustee Block Game's scoring, from openrouter.ai/models: a fast, cheap one works. Unset: OPENROUTER_MODEL."
+	),
 	SITE_URL: optional(
 		"The app's own address, e.g. for links in emails. Locally http://localhost:8787."
 	),

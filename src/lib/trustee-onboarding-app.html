@@ -51,6 +51,8 @@ main{padding:36px clamp(16px,4vw,44px) 64px;display:flex;flex-direction:column;g
 .mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px;margin-top:14px}
 .mod{text-decoration:none;padding:14px 16px;display:flex;flex-direction:column;gap:6px;transition:transform .15s,box-shadow .15s}
 .mod:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.mod.locked{background:var(--paper-2);border-style:dashed;box-shadow:none;color:var(--soft)}.mod.locked:hover{transform:none;box-shadow:none}.mod.locked b{color:var(--ink)}
+.gamebox{border:2px solid var(--ink);border-radius:10px;background:color-mix(in srgb,var(--violet) 14%,var(--card));padding:16px 18px;display:flex;flex-direction:column;gap:8px;max-width:560px}
 .n{font-family:"Bowlby One",sans-serif;font-size:20px;line-height:1;color:var(--violet)}
 .check{padding:20px;display:flex;flex-direction:column;gap:12px;border-width:2px}
 .bar{height:8px;border-radius:999px;background:var(--paper-2);border:1.5px solid var(--ink);overflow:hidden}.bar>i{display:block;height:100%;background:var(--aqua)}
@@ -174,6 +176,11 @@ const DEFAULT={
      outline:["Who holds the final say on common decisions","The working principles the Board has agreed","What the new Board charter will cover"],slidesText:""}
   ]
 };
+/* Games: each unlocks on the Games list once it's been played from its module's last page.
+   The game page records a play in localStorage ("tob-games"); see trustee-block-game.html. */
+const GAMES=[
+  {id:"blocks",title:"Trustee Block Game",desc:"Snap blocks together to write the Board's response to a conflict of interest, then get it scored.",url:"/trustee-block-game",module:"m4",time:"10 min"}
+];
 const SWATCHES=[["Pink","#FF4FA3"],["Aqua","#3FB8D9"],["Sky","#A9E4F3"],["Lilac","#C9B8F2"]];
 
 /* ---------- module content from the Charity Commission's CC3 guidance ---------- */
@@ -221,7 +228,7 @@ const NOTIFS=[["remind","Onboarding reminders","A nudge if a module or task is l
 
 /* ---------- state ---------- */
 let cfg=structuredClone(DEFAULT), draft=null;
-let prog={tasks:{},mods:{},settings:{textSize:"Standard",reduce:false,notif:{remind:{email:true,push:true},modules:{email:true,push:false},meetings:{email:true,push:true},summary:{email:false,push:false}}}};
+let prog={tasks:{},mods:{},games:{},settings:{textSize:"Standard",reduce:false,notif:{remind:{email:true,push:true},modules:{email:true,push:false},meetings:{email:true,push:true},summary:{email:false,push:false}}}};
 let db=null, user=null, me={id:null,name:""}, isAdmin=false, canAdmin=false, viewAs=(()=>{try{return localStorage.getItem("viewAs")||"admin"}catch{return "admin"}})(), roster=[], rosterSub=null, saveNote="", canSave=false;
 let quiz={}, picked={}, slideIdx=0;
 
@@ -247,6 +254,13 @@ function saveProg(){
     .then(()=>{if(saveNote){saveNote="";paintNote()}})
     .catch(e=>{saveNote=e?.code==="invalid_argument"?"You can view this onboarding, but your progress can't be saved with your current access.":"Couldn't save just now. Your changes are kept on this screen.";paintNote()})},400);
 }
+function mergeGames(){
+  const g=LS.get("tob-games")||{};let changed=false;prog.games=prog.games||{};
+  for(const k in g){const a=g[k],b=prog.games[k];if(a&&typeof a==="object"&&(!b||(a.at||0)>(b.at||0)||(a.best||0)>(b.best||0))){prog.games[k]={at:Math.max(a.at||0,b?.at||0),best:Math.max(a.best||0,b?.best||0)};changed=true}}
+  if(changed)saveProg();
+}
+const gameModule=g=>cfg.modules.find(m=>m.id===g.module);
+const gameLink=g=>g.url+(g.module?"#from-"+g.module:"");
 function paintNote(){const n=$("#saveNote");if(n)n.textContent=saveNote}
 
 /* ---------- navigation ---------- */
@@ -266,6 +280,7 @@ function setRole(r){viewAs=r;try{localStorage.setItem("viewAs",r)}catch{}isAdmin
 document.addEventListener("click",e=>{const b=e.target.closest("[data-role]");if(b)setRole(b.dataset.role)});
 function route(){
   const r=(location.hash||"#home").slice(1);
+  mergeGames();
   document.documentElement.style.setProperty("--accent",cfg.accent);
   document.body.classList.toggle("reduce",!!prog.settings.reduce);
   document.body.style.fontSize=prog.settings.textSize==="Large"?"18px":prog.settings.textSize==="Extra large"?"20px":"";
@@ -277,6 +292,7 @@ function route(){
   if(r==="admin"&&isAdmin)return renderAdmin();
   renderHome();
 }
+addEventListener("pageshow",e=>{if(e.persisted)route()});
 addEventListener("hashchange",()=>{slideIdx=0;quiz={};picked={};route();$("#view").focus({preventScroll:true});scrollTo(0,0)});
 
 /* ---------- home ---------- */
@@ -306,6 +322,7 @@ function renderHome(){
         <span style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="n">${i+1}</span><span style="display:flex;gap:6px">${m.required?"":'<span class="chip" style="background:var(--card);color:var(--ink);border-color:var(--ink)">Optional</span>'}<span class="chip" style="background:${chip[s]}">${s}</span></span></span>
         <b style="font-size:17px;line-height:1.25">${esc(m.title)}</b><span class="muted" style="font-size:.92rem">${esc(m.desc)}</span>
         <span class="mono" style="display:flex;gap:6px;align-items:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${esc(m.time)}</span></a>`}).join("")}</div>
+      ${gamesHTML()}
     </section>
     <section class="card check" aria-labelledby="ch">
       <div class="head"><h2 id="ch" style="font-size:24px">Checklist</h2><span class="mono">${tdone}/${cfg.checklist.length}</span></div>
@@ -319,6 +336,20 @@ $("#view").addEventListener("click",e=>{
   if(t){const id=t.dataset.task;prog.tasks[id]=!prog.tasks[id];if(!prog.tasks[id])delete prog.tasks[id];saveProg();renderHome();document.querySelector(`[data-task="${CSS.escape(id)}"]`)?.focus()}
 });
 
+function gamesHTML(){
+  if(!GAMES.length)return "";
+  const open=GAMES.filter(g=>prog.games?.[g.id]).length;
+  return `<div class="head" style="margin-top:32px"><h2 id="gh">Games</h2><span class="mono">${open} of ${GAMES.length} unlocked</span></div>
+  <div class="mods" aria-labelledby="gh">${GAMES.map(g=>{const rec=prog.games?.[g.id],m=gameModule(g),n=m?cfg.modules.indexOf(m)+1:0;
+    if(!rec)return `<a class="card mod locked" href="${m?"#module-"+esc(m.id):esc(g.url)}" aria-label="${esc(g.title)}, locked. ${m?"Play it at the end of Module "+n+" to unlock it.":"Play it to unlock it."}">
+      <span style="display:flex;justify-content:space-between;align-items:center;gap:8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="chip" style="background:var(--card);color:var(--soft);border-color:var(--soft)">Locked</span></span>
+      <b style="font-size:17px;line-height:1.25">${esc(g.title)}</b><span style="font-size:.92rem">${m?"Unlocks when you play it at the end of Module "+n+": "+esc(m.title)+".":"Unlocks when you play it."}</span></a>`;
+    return `<a class="card mod" href="${esc(gameLink(g))}">
+      <span style="display:flex;justify-content:space-between;align-items:center;gap:8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="13.5" r="1"/></svg><span class="chip" style="background:var(--sky)">${rec.best?"Best "+Math.round(rec.best)+"%":"Unlocked"}</span></span>
+      <b style="font-size:17px;line-height:1.25">${esc(g.title)}</b><span class="muted" style="font-size:.92rem">${esc(g.desc)}</span>
+      <span class="mono">Play again · ${esc(g.time)}</span></a>`}).join("")}</div>`;
+}
+
 /* ---------- module slideshow ---------- */
 function slideHTML(s,m,i){
   if(s.t==="intro")return `<span class="kick">${esc(s.k)}</span><h2>${esc(s.h)}</h2><p class="lead">${esc(s.p)}</p>${s.pts?.length?`<b>${FULL[m.id]?"By the end you'll be able to":"What this module covers"}</b><ul class="pts">${s.pts.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}`;
@@ -328,7 +359,8 @@ function slideHTML(s,m,i){
   if(s.t==="quiz"){const a=quiz[i];return `<span class="kick">${esc(s.k)}</span><h2 style="font-size:clamp(1.3rem,2.8vw,1.9rem);max-width:none">${esc(s.h)}</h2><div style="display:flex;flex-direction:column;gap:10px">${s.opts.map((o,k)=>`<button type="button" class="opt${a===undefined?"":k===s.ans?" right":k===a?" wrong":""}" data-quiz="${i}:${k}" aria-pressed="${a===k}"><span class="k">${"ABC"[k]}</span><span>${esc(o)}</span></button>`).join("")}</div><p class="detail" aria-live="polite" ${a===undefined?"hidden":""}><b>${a===s.ans?"That's right.":"Not quite."}</b> ${esc(s.why)}</p>`}
   if(s.t==="soon")return `<span class="kick">Coming soon</span><h2>The full slideshow is on its way</h2><p class="lead">For now, read the matching section of the Charity Commission's guidance, then mark this module complete.</p><div><a class="btn ghost" href="https://www.gov.uk/government/publications/the-essential-trustee-what-you-need-to-know-what-you-need-to-do-cc3/the-essential-trustee-what-you-need-to-know-what-you-need-to-do">Open The essential trustee (CC3)</a></div>`;
   const idx=cfg.modules.indexOf(m), nx=cfg.modules[idx+1], isDone=prog.mods[m.id]==="done";
-  return `<span class="kick">${isDone?"Nice work":"Last step"}</span><h2>${isDone?"Module "+(idx+1)+" complete":"Ready to finish?"}</h2><p class="lead">${isDone?(nx?"Next up: "+esc(nx.title)+".":"That's every module. Well done."):"Mark this module complete to update your progress."}</p><div style="display:flex;gap:10px;flex-wrap:wrap">${isDone?(nx?`<a class="btn" href="#module-${esc(nx.id)}">Start Module ${idx+2}</a>`:"")+`<a class="btn ghost" href="#home">Back to home</a>`:`<button type="button" class="btn" data-complete="${esc(m.id)}">Mark complete</button>`}</div>`;
+  const games=GAMES.filter(g=>g.module===m.id).map(g=>{const rec=prog.games?.[g.id];return `<div class="gamebox"><span class="kick">${rec?"Game unlocked":"Play to unlock"}</span><b style="font-size:18px">${esc(g.title)}</b><p class="muted">${esc(g.desc)} ${rec?"It's on your Games list on Home.":"Play it once to unlock it on your Games list."}</p><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><a class="btn" href="${esc(gameLink(g))}">${rec?"Play again":"Play the game"}</a>${rec?.best?`<span class="chip" style="background:var(--sky)">Best ${Math.round(rec.best)}%</span>`:""}</div></div>`}).join("");
+  return `<span class="kick">${isDone?"Nice work":"Last step"}</span><h2>${isDone?"Module "+(idx+1)+" complete":"Ready to finish?"}</h2><p class="lead">${isDone?(nx?"Next up: "+esc(nx.title)+".":"That's every module. Well done."):"Mark this module complete to update your progress."}</p>${games}<div style="display:flex;gap:10px;flex-wrap:wrap">${isDone?(nx?`<a class="btn" href="#module-${esc(nx.id)}">Start Module ${idx+2}</a>`:"")+`<a class="btn ghost" href="#home">Back to home</a>`:`<button type="button" class="btn" data-complete="${esc(m.id)}">Mark complete</button>`}</div>`;
 }
 function renderModule(m){
   if(prog.mods[m.id]!=="done"&&prog.mods[m.id]!=="progress"){for(const k in prog.mods)if(prog.mods[k]==="progress")delete prog.mods[k];prog.mods[m.id]="progress";saveProg()}
@@ -400,7 +432,7 @@ function renderProfile(){
       </section>
     </div>
   </div>`;
-  $("#resetProg")?.addEventListener("click",e=>{const b=e.currentTarget;if(b.dataset.armed){prog.tasks={};prog.mods={};saveProg();$("#resetNote").textContent="Progress cleared. Head to Home to start again.";delete b.dataset.armed;b.textContent="Reset my progress"}else{b.dataset.armed=1;b.textContent="Tap again to confirm"}});
+  $("#resetProg")?.addEventListener("click",e=>{const b=e.currentTarget;if(b.dataset.armed){prog.tasks={};prog.mods={};prog.games={};try{localStorage.removeItem("tob-games")}catch{}saveProg();$("#resetNote").textContent="Progress cleared. Head to Home to start again.";delete b.dataset.armed;b.textContent="Reset my progress"}else{b.dataset.armed=1;b.textContent="Tap again to confirm"}});
   $("#reduce").onclick=e=>{s.reduce=!s.reduce;e.currentTarget.setAttribute("aria-checked",s.reduce);document.body.classList.toggle("reduce",s.reduce);saveProg()};
   $("#tsize").onchange=e=>{s.textSize=e.target.value;saveProg();route()};
   $("#pron").onchange=e=>{s.pronouns=e.target.value.slice(0,40);saveProg()};
@@ -592,11 +624,11 @@ route();
   try{db=await claude.use("db")}catch{}
   if(user){try{canAdmin=!!(await user.canEdit());isAdmin=canAdmin&&viewAs==="admin"}catch{}try{const m=await user.me();me={id:await user.id(),name:m?.name||""}}catch{}}
   if(!user)canAdmin=true,isAdmin=viewAs==="admin";
-  if(!db||!me.id){const c=LS.get("tob-cfg"),pg=LS.get("tob-prog");if(c)cfg={...structuredClone(DEFAULT),...c};if(pg)prog={tasks:pg.tasks||{},mods:pg.mods||{},settings:{...prog.settings,...(pg.settings||{})}};db=db&&me.id?db:null;route();return}
+  if(!db||!me.id){const c=LS.get("tob-cfg"),pg=LS.get("tob-prog");if(c)cfg={...structuredClone(DEFAULT),...c};if(pg)prog={tasks:pg.tasks||{},mods:pg.mods||{},games:pg.games||{},settings:{...prog.settings,...(pg.settings||{})}};db=db&&me.id?db:null;route();return}
   const timer=setTimeout(()=>{saveNote="Your saved progress can't be reached right now. Changes will save when it reconnects.";paintNote()},10000);
   db.doc("config/main").onSnapshot(s=>{if(s.exists){const c=s.data();cfg={...structuredClone(DEFAULT),...c,checklist:Array.isArray(c.checklist)?c.checklist:DEFAULT.checklist,modules:Array.isArray(c.modules)?c.modules:DEFAULT.modules}}if(location.hash!=="#admin"||!draft)route()},()=>{});
   if(me.id)db.doc("roster/"+me.id).onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(timer);if(saveNote.includes("reached")){saveNote=""}}
-    if(s.exists&&!s.metadata.hasPendingWrites){const d=s.data();prog={tasks:d.tasks||{},mods:d.mods||{},settings:{...prog.settings,...(d.settings||{})}};if(!/^#(profile|admin)/.test(location.hash)&&!location.hash.startsWith("#module-"))route()}},()=>{clearTimeout(timer)});
+    if(s.exists&&!s.metadata.hasPendingWrites){const d=s.data();prog={tasks:d.tasks||{},mods:d.mods||{},games:d.games||{},settings:{...prog.settings,...(d.settings||{})}};if(!/^#(profile|admin)/.test(location.hash)&&!location.hash.startsWith("#module-"))route()}},()=>{clearTimeout(timer)});
   else clearTimeout(timer);
   route();
 })();

@@ -40,6 +40,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 .tab[aria-selected=true]{background:var(--ink);color:var(--paper)}
 </style>
 <header class="top">
+  <a id="back" href="/#home" style="font-weight:700;align-self:flex-start;min-height:44px;display:inline-flex;align-items:center">← Back to onboarding</a>
   <span class="kick">Trustee training · Block game</span>
   <h1>Build the Board's response</h1>
   <p>Read the scenario. Snap blocks together to write what the Board does, step by step. Pick the right words in each block, add your own notes for the parts that are ours to decide, then submit to get a score.</p>
@@ -253,11 +254,14 @@ function show(q,r){
  if(q.traps.length)h+=`<p class="verdict" style="color:var(--pink-t)">Take out: ${q.traps.map(esc).join('; ')}</p>`;
  $('#result').innerHTML=h}
 
+/* Record a play so the Trustee Onboarding App unlocks this game on its Games list. */
+function record(best){try{const k='tob-games',all=JSON.parse(localStorage.getItem(k)||'{}'),o=all.blocks||{};all.blocks={at:Date.now(),best:Math.max(o.best||0,best||0)};localStorage.setItem(k,JSON.stringify(all))}catch(e){}}
+{const m=location.hash.match(/^#from-([\w-]+)$/);if(m){const b=$('#back');b.href='/#module-'+m[1];b.textContent='← Back to the module'}}
 let busy=false;
 $('#submit').onclick=async()=>{
  if(busy)return;const s=scen(),q=quick(),btn=$('#submit'),st=$('#status');
  if(!prog().length){st.textContent='Add at least one block first.';return}
- show(q,null);busy=true;btn.disabled=true;btn.textContent='Scoring…';st.textContent='Quick check done. Asking the AI scorer for the full score…';
+ show(q,null);record(q.pct);busy=true;btn.disabled=true;btn.textContent='Scoring…';st.textContent='Quick check done. Asking the AI scorer for the full score…';
  try{const res=await fetch('/trustee-block-game/score',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({scenario:s.id,procedure:plain()})});
   const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.message||('Error '+res.status));
   show(q,data);st.textContent='Scored. Change blocks and submit again to compare.'}

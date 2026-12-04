@@ -258,6 +258,7 @@ function mergeGames(){
   const g=LS.get("tob-games")||{};let changed=false;prog.games=prog.games||{};
   for(const k in g){const a=g[k],b=prog.games[k];if(a&&typeof a==="object"&&(!b||(a.at||0)>(b.at||0)||(a.best||0)>(b.best||0))){prog.games[k]={at:Math.max(a.at||0,b?.at||0),best:Math.max(a.best||0,b?.best||0)};changed=true}}
   if(changed)saveProg();
+  return changed;
 }
 const gameModule=g=>cfg.modules.find(m=>m.id===g.module);
 const gameLink=g=>g.url+(g.module?"#from-"+g.module:"");
@@ -293,6 +294,9 @@ function route(){
   renderHome();
 }
 addEventListener("pageshow",e=>{if(e.persisted)route()});
+/* A game played in another tab: unlock it here straight away, without a reload. */
+addEventListener("storage",e=>{if(e.key==="tob-games"&&mergeGames()&&!/^#(profile|admin)/.test(location.hash))route()});
+addEventListener("visibilitychange",()=>{if(!document.hidden&&mergeGames()&&!/^#(profile|admin)/.test(location.hash))route()});
 addEventListener("hashchange",()=>{slideIdx=0;quiz={};picked={};route();$("#view").focus({preventScroll:true});scrollTo(0,0)});
 
 /* ---------- home ---------- */

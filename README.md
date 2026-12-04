@@ -6,6 +6,22 @@ charity's own documents say, who decides what, and where to find help.
 Live at https://hd1-gamify-trustee-onboarding-and-continuous-training.poteris.dev. Every push to
 `main` deploys it (`.github/workflows/deploy.yml`).
 
+## Screenshots
+
+**Home:** welcome, search for an answer, and the main sections.
+
+![Home page of the Trustee Onboarding App](docs/screenshots/home.png)
+
+**Onboarding:** modules built around the six trustee duties, the checklist, and the Games list
+with the Trustee Block Game unlocked.
+
+![Onboarding page with modules, checklist and the Games list](docs/screenshots/onboarding-games.png)
+
+**Trustee Block Game:** a procedure built from blocks for "The funder on our Board", and its score.
+The score shown is an example.
+
+![Trustee Block Game with a procedure built from blocks and its score](docs/screenshots/trustee-block-game.png)
+
 ## Team
 
 | Name | Role | Contact |

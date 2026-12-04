@@ -10,6 +10,12 @@ Live at https://hd1-gamify-trustee-onboarding-and-continuous-training.poteris.de
 
 - `src/lib/trustee-onboarding-app.html` — the app's page: one self-contained HTML file.
 - `src/routes/+server.ts` — serves that page at `/`.
+- `src/routes/trustee-block-game/` — the Trustee Block Game at `/trustee-block-game`: trustees
+  snap Scratch-style blocks together to write the Board's response to a scenario, and an LLM
+  scores it against the Charity Commission's six duties (CC3a), CC3 and CC29 (`score/` is the
+  scoring endpoint). Page: `src/lib/trustee-block-game.html`. Scenarios, blocks and model
+  answers: `src/lib/trustee-block-game/scenarios.ts` — edit that file to add a scenario. Set
+  `SCORER_MODEL` to a fast, cheap OpenRouter model for scoring (unset: `OPENROUTER_MODEL`).
 - `src/routes/trustee-onboarding-pack/` — redirects the old `/trustee-onboarding-pack/` address to `/`.
 - `src/lib/server/llm.ts`, `src/env.ts` — LLM call and settings, ready for future features.
 - `reference/` — URLs and references for the project.

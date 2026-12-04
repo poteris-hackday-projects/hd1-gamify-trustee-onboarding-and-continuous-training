@@ -257,8 +257,16 @@ function saveProg(){
 function mergeGames(){
   const g=LS.get("tob-games")||{};let changed=false;prog.games=prog.games||{};
   for(const k in g){const a=g[k],b=prog.games[k];if(a&&typeof a==="object"&&(!b||(a.at||0)>(b.at||0)||(a.best||0)>(b.best||0))){prog.games[k]={at:Math.max(a.at||0,b?.at||0),best:Math.max(a.best||0,b?.best||0)};changed=true}}
+  for(const gm of GAMES)if(gm.module&&prog.mods?.[gm.module]==="done"&&!prog.games[gm.id]){prog.games[gm.id]={at:Date.now(),best:0};changed=true}
   if(changed)saveProg();
   return changed;
+}
+/* Unlock a game now: from its Play button, or when its module is finished. Also written to
+   "tob-games", so the unlock holds even if the page is left before progress is saved. */
+function unlockGame(id){
+  prog.games=prog.games||{};const o=prog.games[id]||{};prog.games[id]={at:Date.now(),best:o.best||0};
+  const all=LS.get("tob-games")||{};all[id]={at:Date.now(),best:Math.max(all[id]?.best||0,o.best||0)};LS.set("tob-games",all);
+  saveProg();
 }
 const gameModule=g=>cfg.modules.find(m=>m.id===g.module);
 const gameLink=g=>g.url+(g.module?"#from-"+g.module:"");
@@ -345,9 +353,9 @@ function gamesHTML(){
   const open=GAMES.filter(g=>prog.games?.[g.id]).length;
   return `<div class="head" style="margin-top:32px"><h2 id="gh">Games</h2><span class="mono">${open} of ${GAMES.length} unlocked</span></div>
   <div class="mods" aria-labelledby="gh">${GAMES.map(g=>{const rec=prog.games?.[g.id],m=gameModule(g),n=m?cfg.modules.indexOf(m)+1:0;
-    if(!rec)return `<a class="card mod locked" href="${m?"#module-"+esc(m.id):esc(g.url)}" aria-label="${esc(g.title)}, locked. ${m?"Play it at the end of Module "+n+" to unlock it.":"Play it to unlock it."}">
+    if(!rec)return `<a class="card mod locked" href="${m?"#module-"+esc(m.id):esc(g.url)}" aria-label="${esc(g.title)}, locked. ${m?"Finish Module "+n+", or play it from its last page, to unlock it.":"Play it to unlock it."}">
       <span style="display:flex;justify-content:space-between;align-items:center;gap:8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="chip" style="background:var(--card);color:var(--soft);border-color:var(--soft)">Locked</span></span>
-      <b style="font-size:17px;line-height:1.25">${esc(g.title)}</b><span style="font-size:.92rem">${m?"Unlocks when you play it at the end of Module "+n+": "+esc(m.title)+".":"Unlocks when you play it."}</span></a>`;
+      <b style="font-size:17px;line-height:1.25">${esc(g.title)}</b><span style="font-size:.92rem">${m?"Unlocks when you finish Module "+n+": "+esc(m.title)+", or play it from its last page.":"Unlocks when you play it."}</span></a>`;
     return `<a class="card mod" href="${esc(gameLink(g))}">
       <span style="display:flex;justify-content:space-between;align-items:center;gap:8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="13.5" r="1"/></svg><span class="chip" style="background:var(--sky)">${rec.best?"Best "+Math.round(rec.best)+"%":"Unlocked"}</span></span>
       <b style="font-size:17px;line-height:1.25">${esc(g.title)}</b><span class="muted" style="font-size:.92rem">${esc(g.desc)}</span>
@@ -363,7 +371,7 @@ function slideHTML(s,m,i){
   if(s.t==="quiz"){const a=quiz[i];return `<span class="kick">${esc(s.k)}</span><h2 style="font-size:clamp(1.3rem,2.8vw,1.9rem);max-width:none">${esc(s.h)}</h2><div style="display:flex;flex-direction:column;gap:10px">${s.opts.map((o,k)=>`<button type="button" class="opt${a===undefined?"":k===s.ans?" right":k===a?" wrong":""}" data-quiz="${i}:${k}" aria-pressed="${a===k}"><span class="k">${"ABC"[k]}</span><span>${esc(o)}</span></button>`).join("")}</div><p class="detail" aria-live="polite" ${a===undefined?"hidden":""}><b>${a===s.ans?"That's right.":"Not quite."}</b> ${esc(s.why)}</p>`}
   if(s.t==="soon")return `<span class="kick">Coming soon</span><h2>The full slideshow is on its way</h2><p class="lead">For now, read the matching section of the Charity Commission's guidance, then mark this module complete.</p><div><a class="btn ghost" href="https://www.gov.uk/government/publications/the-essential-trustee-what-you-need-to-know-what-you-need-to-do-cc3/the-essential-trustee-what-you-need-to-know-what-you-need-to-do">Open The essential trustee (CC3)</a></div>`;
   const idx=cfg.modules.indexOf(m), nx=cfg.modules[idx+1], isDone=prog.mods[m.id]==="done";
-  const games=GAMES.filter(g=>g.module===m.id).map(g=>{const rec=prog.games?.[g.id];return `<div class="gamebox"><span class="kick">${rec?"Game unlocked":"Play to unlock"}</span><b style="font-size:18px">${esc(g.title)}</b><p class="muted">${esc(g.desc)} ${rec?"It's on your Games list on Home.":"Play it once to unlock it on your Games list."}</p><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><a class="btn" href="${esc(gameLink(g))}">${rec?"Play again":"Play the game"}</a>${rec?.best?`<span class="chip" style="background:var(--sky)">Best ${Math.round(rec.best)}%</span>`:""}</div></div>`}).join("");
+  const games=GAMES.filter(g=>g.module===m.id).map(g=>{const rec=prog.games?.[g.id];return `<div class="gamebox"><span class="kick">${rec?"Game unlocked":"Play to unlock"}</span><b style="font-size:18px">${esc(g.title)}</b><p class="muted">${esc(g.desc)} ${rec?"It's unlocked on your Games list on Home.":"Play it, or finish this module, to unlock it on your Games list."}</p><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><a class="btn" href="${esc(gameLink(g))}" data-game="${esc(g.id)}">${rec?"Play again":"Play the game"}</a>${rec?.best?`<span class="chip" style="background:var(--sky)">Best ${Math.round(rec.best)}%</span>`:""}</div></div>`}).join("");
   return `<span class="kick">${isDone?"Nice work":"Last step"}</span><h2>${isDone?"Module "+(idx+1)+" complete":"Ready to finish?"}</h2><p class="lead">${isDone?(nx?"Next up: "+esc(nx.title)+".":"That's every module. Well done."):"Mark this module complete to update your progress."}</p>${games}<div style="display:flex;gap:10px;flex-wrap:wrap">${isDone?(nx?`<a class="btn" href="#module-${esc(nx.id)}">Start Module ${idx+2}</a>`:"")+`<a class="btn ghost" href="#home">Back to home</a>`:`<button type="button" class="btn" data-complete="${esc(m.id)}">Mark complete</button>`}</div>`;
 }
 function renderModule(m){
@@ -385,11 +393,12 @@ function renderModule(m){
   $("#prev").onclick=()=>go(slideIdx-1);$("#next").onclick=()=>go(slideIdx+1);
   deck.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){e.preventDefault();go(slideIdx+1)}if(e.key==="ArrowLeft"){e.preventDefault();go(slideIdx-1)}});
   deck.addEventListener("click",e=>{
-    const p=e.target.closest("[data-pick]"),q=e.target.closest("[data-quiz]"),c=e.target.closest("[data-complete]");
+    const p=e.target.closest("[data-pick]"),q=e.target.closest("[data-quiz]"),c=e.target.closest("[data-complete]"),gl=e.target.closest("[data-game]");
+    if(gl){unlockGame(gl.dataset.game);return}
     const redraw=i=>{deck.querySelector(`[data-slide="${i}"]`).innerHTML=slideHTML(S[i],m,i)};
     if(p){const [i,k]=p.dataset.pick.split(":").map(Number);picked[i]=k;redraw(i);deck.querySelector(`[data-pick="${i}:${k}"]`).focus()}
     if(q){const [i,k]=q.dataset.quiz.split(":").map(Number);quiz[i]=k;redraw(i);deck.querySelector(`[data-quiz="${i}:${k}"]`).focus()}
-    if(c){prog.mods[m.id]="done";saveProg();redraw(S.length-1)}
+    if(c){prog.mods[m.id]="done";GAMES.filter(g=>g.module===m.id).forEach(g=>unlockGame(g.id));saveProg();redraw(S.length-1)}
   });
   requestAnimationFrame(()=>{deck.scrollLeft=slideIdx*deck.clientWidth;sync()});
 }
